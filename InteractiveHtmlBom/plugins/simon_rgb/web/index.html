@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Rangement Lumineux</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>body { background-color: #0d1117; font-family: sans-serif; }</style>
+
+</head>
+
+<body class="p-6 text-white max-w-4xl mx-auto">
+
+    <h1 class="text-3xl font-bold mb-6 text-green-400 text-center">Rangement Lumineux</h1>
+
+   
+
+    <div id="status-message" class="bg-gray-800 p-4 rounded mb-6 text-center text-gray-400">
+
+        Chargement...
+
+    </div>
+
+
+
+    <div id="commands-container" class="grid grid-cols-2 gap-4"></div>
+
+
+
+    <button onclick="sendCommand('all_off')"
+
+            class="mt-8 w-full py-4 text-2xl font-bold rounded bg-red-700 hover:bg-red-600 shadow-lg">
+
+        R (Tout Éteindre)
+
+    </button>
+
+   
+
+    <div class="mt-8 bg-gray-800 p-4 rounded">
+
+        <p class="text-center text-gray-500 text-sm mb-2">DIAGNOSTICS COULEUR</p>
+
+        <div class="flex gap-2">
+
+            <button onclick="sendCommand('diagnostic_rgb')" class="flex-1 bg-gray-700 hover:bg-red-900 py-2 rounded text-xs">Test ROUGE</button>
+
+            <button onclick="sendCommand('diagnostic_grb')" class="flex-1 bg-gray-700 hover:bg-green-900 py-2 rounded text-xs">Test VERT</button>
+
+            <button onclick="sendCommand('diagnostic_bgr')" class="flex-1 bg-gray-700 hover:bg-blue-900 py-2 rounded text-xs">Test BLEU</button>
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+        let API_BASE_URL = "/api";
+
+       
+
+        async function fetchCommands() {
+
+            try {
+
+                const response = await fetch(API_BASE_URL + '/status');
+
+                if (!response.ok) throw new Error("Erreur serveur");
+
+                const data = await response.json();
+
+                renderButtons(data.available_commands, data.active_segments);
+
+                document.getElementById('status-message').innerText = "Statut : Connecté ✅";
+
+                document.getElementById('status-message').className = "bg-gray-800 p-4 rounded mb-6 text-center text-green-400 font-bold border border-green-500";
+
+            } catch (error) {
+
+                console.error(error);
+
+                document.getElementById('status-message').innerText = "Erreur de connexion ❌";
+
+                document.getElementById('status-message').className = "bg-gray-800 p-4 rounded mb-6 text-center text-red-500 font-bold border border-red-500";
+
+            }
+
+        }
+
+
+
+        async function sendCommand(command) {
+
+            try {
+
+                await fetch(API_BASE_URL + '/toggle', {
+
+                    method: 'POST',
+
+                    headers: { 'Content-Type': 'application/json' },
+
+                    body: JSON.stringify({ command: command })
+
+                });
+
+                fetchCommands();
+
+            } catch (e) { console.error(e); }
+
+        }
+
+
+
+        function renderButtons(commands, activeList) {
+
+            const container = document.getElementById('commands-container');
+
+            container.innerHTML = '';
+
+            // On filtre les diagnostics pour ne pas encombrer la liste principale
+
+            const mainCommands = commands.filter(c => !c.startsWith('diagnostic'));
+
+           
+
+            mainCommands.forEach(cmd => {
+
+                const isActive = activeList.includes(cmd);
+
+                const btn = document.createElement('button');
+
+                btn.innerText = cmd.charAt(0).toUpperCase() + cmd.slice(1);
+
+               
+
+                let baseClass = "py-4 text-xl font-bold rounded shadow transition-all duration-200 ";
+
+                if (isActive) {
+
+                    btn.className = baseClass + "bg-green-600 text-white transform scale-105 border-2 border-white";
+
+                } else {
+
+                    btn.className = baseClass + "bg-gray-700 text-gray-300 hover:bg-gray-600";
+
+                }
+
+               
+
+                btn.onclick = () => sendCommand(cmd);
+
+                container.appendChild(btn);
+
+            });
+
+        }
+
+
+
+        setInterval(fetchCommands, 1000);
+
+        fetchCommands();
+
+    </script>
+
+</body>
+
+</html>

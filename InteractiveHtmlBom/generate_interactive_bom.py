@@ -89,4 +89,17 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    from flask import Flask
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    app = Flask(__name__)
+
+    try:
+        from plugins.simon_rgb.leds import init as simon_rgb_init
+        simon_rgb_init(app)
+        print("[LOG] Plugin Simon RGB chargé avec succès.")
+    except Exception as e:
+        print(f"[ERREUR] Échec du chargement du plugin Simon RGB : {e}")
+    
+    print("[LOG] Démarrage de l'application InteractiveHtmlBom...")
+    app.run(host="0.0.0.0", port=5000, debug=False)
